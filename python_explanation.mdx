@@ -1,0 +1,130 @@
+# Senior AI Python Engineer Task
+
+## Overview
+
+In our image-processing pipeline, input quality has a major impact on downstream AI components.  
+Before an image can be used for further processing, we need a reliable way to validate it, extract useful geometric information, and determine whether it is suitable for the next stages of the pipeline.
+
+Your task is to build a Python application that analyzes automotive images and produces a structured quality assessment.
+
+This task is intentionally designed **without model training** or neural networks.  
+The goal is to evaluate your Python skills, image-processing ability, engineering decisions, mathematical reasoning, and general AI/system design mindset.
+
+---
+
+## Objective
+
+Build a system that analyzes an input car image and its corresponding mask, then returns:
+
+- a quality score
+- a pass/fail decision
+- explicit reasons for failure or low quality
+- geometric information about the vehicle
+- a recommended crop region for downstream processing
+
+The solution must rely only on the provided image and mask data.  
+No metadata should be assumed or required.
+
+---
+
+## Input
+
+You will be provided with a dataset containing:
+
+- an RGB image of a vehicle
+- a corresponding binary mask
+
+The dataset may intentionally contain imperfect or problematic samples, such as:
+
+- low-resolution images
+- blurry images
+- invalid or empty masks
+- vehicles touching image borders
+- vehicles placed too far left or right
+- too much empty space
+- mismatched image/mask dimensions
+- corrupted files
+
+Your solution should handle such cases gracefully.
+
+---
+
+## Functional Requirements
+
+For each input sample, your application should:
+
+### 1. Validate input
+Detect and handle cases such as:
+
+- unreadable or corrupted files
+- missing mask
+- invalid mask format
+- empty mask
+- image and mask size mismatch
+
+### 2. Extract geometric information
+Compute at least the following:
+
+- vehicle bounding box
+- mask centroid
+- mask coverage ratio relative to the image
+- distance from the vehicle to each image border
+- estimated ground-contact line or lowest vehicle point
+- recommended crop region for downstream usage
+
+### 3. Assess image quality
+Produce a `quality_score` in the range `0-100`.
+
+The score should be based on meaningful checks such as:
+
+- image sharpness / blur
+- object size relative to frame
+- object position / composition
+- border contact
+- empty space ratio
+- mask validity
+
+### 4. Return pass/fail decision
+Return:
+
+- `is_valid: true/false`
+
+This decision should be derived from your checks and scoring logic.
+
+### 5. Explain the result
+Return a list of machine-readable reasons, for example:
+
+- `low_resolution`
+- `blurry_image`
+- `invalid_mask`
+- `empty_mask`
+- `car_touches_border`
+- `car_not_centered`
+- `too_much_empty_space`
+- `mask_area_too_small`
+- `corrupt_input`
+
+---
+
+## Output Format
+
+For each processed sample, return a structured JSON result similar to:
+
+```json
+{
+  "image_name": "car_001.png",
+  "quality_score": 82,
+  "is_valid": true,
+  "reasons": [],
+  "bbox": [120, 80, 900, 620],
+  "centroid": [510.2, 355.7],
+  "mask_coverage": 0.34,
+  "border_distances": {
+    "left": 120,
+    "right": 140,
+    "top": 80,
+    "bottom": 12
+  },
+  "ground_contact_y": 621,
+  "recommended_crop": [60, 40, 980, 700]
+}
