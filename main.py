@@ -6,13 +6,24 @@ from core.geometry import extract_geometry
 from core.quality import compute_blur_score
 from core.scoring import compute_score
 from core.decision import decide
-from utils.mask_utils import compute_mask_metrics, compute_empty_space_ratio
+from utils.mask_utils import compute_mask_metrics, compute_empty_space_ratio, detect_mask_polarity
 from models.image_case import ImageCase
 from models.result import Result
 
 def process(item: ImageCase) -> Result:
     image = load_image(item.image)
-    mask = load_mask(item.mask, invert=True)
+    raw_mask = load_mask(item.mask, invert=False)  # Load without inversion first
+
+    # Auto-detect mask polarity
+    if raw_mask is not None:
+        should_invert = detect_mask_polarity(raw_mask)
+        if should_invert:
+            import cv2 as cv
+            mask = cv.bitwise_not(raw_mask)
+        else:
+            mask = raw_mask
+    else:
+        mask = None
 
     validator_result = validate_input(image, mask)
     if not validator_result.is_valid:

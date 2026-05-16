@@ -13,10 +13,31 @@ def compute_mask_metrics(mask, bbox, image_shape) -> MaskMetrics:
 
     return MaskMetrics(coverage=coverage_area, border=Border(
         left=int(x_min),
-        right=int(w - x_max),
+        right=int((w - 1) - x_max),  # Account for 0-indexing
         top=int(y_min),
-        bottom=int(h - y_max)
+        bottom=int((h - 1) - y_max)  # Account for 0-indexing
     ))
+
+
+def detect_mask_polarity(mask) -> bool:
+    """
+    Auto-detect whether mask needs inversion.
+
+    Args:
+        mask: Raw mask from cv.imread (before thresholding)
+
+    Returns:
+        True if mask should be inverted (black = vehicle)
+        False if mask is correct (white = vehicle)
+    """
+    white_pixels = (mask > 127).sum()
+    black_pixels = (mask <= 127).sum()
+
+    # If significantly more black pixels, assume we need inversion
+    # (vehicle is black, background is white)
+    if black_pixels > white_pixels * 1.5:
+        return True
+    return False
 
 
 def compute_empty_space_ratio(mask, bbox) -> float:

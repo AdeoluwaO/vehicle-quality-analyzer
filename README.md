@@ -104,3 +104,44 @@ The system starts with **100 points** and applies deductions for each issue foun
   "recommended_crop": [0, 0, 1279, 959]
 }
 ```
+
+## Implementation Approach
+
+### Design Decisions
+
+**Error Handling:** Errors are caught gracefully at validation layer (not at I/O), enabling consistent reason codes across the pipeline.
+
+**Mask Polarity:** Auto-detected by comparing pixel distributions (white vs. black regions). Inverted if black pixels significantly outnumber white.
+
+**Scoring Model:** Point-deduction (start at 100, subtract for issues) chosen over alternatives for clarity and composability.
+
+**Border Calculation:** Accounts for 0-indexed pixel coordinates: `(width-1) - x_max` for right edge distance.
+
+**Crop Region:** Expands bounding box by 20% padding on all sides, clamped to image bounds. Provides context for downstream AI.
+
+### Architecture
+
+```
+core/          → Business logic (validation, geometry, quality, scoring)
+utils/         → Reusable tools (file I/O, mask operations)
+models/        → Data structures (Result, Metrics, Geometry, etc.)
+test/          → Unit tests covering validation, calculations, and output
+```
+
+### Testing
+
+11 unit tests verify:
+- Missing/corrupted files handled gracefully
+- Dimension mismatches detected
+- Border distance calculations (pixel-accurate)
+- Mask polarity auto-detection
+- Output format spec-compliance
+
+Run tests: `python test/unit_tests.py -v`
+
+### Edge Cases Handled
+
+- Grayscale images (converted before blur detection)
+- Different mask polarities (auto-detected and inverted)
+- Images at boundaries (crop region clamped)
+- Corrupted files (validation catches, returns reason codes)
